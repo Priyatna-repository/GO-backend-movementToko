@@ -1,0 +1,237 @@
+{
+  "info": {
+    "name": "Toko Backend - Material Movement",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080" },
+    { "key": "product_id", "value": "" },
+    { "key": "location_id", "value": "" },
+    { "key": "supplier_id", "value": "" },
+    { "key": "purchase_receipt_id", "value": "" },
+    { "key": "sale_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0. Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health"
+      }
+    },
+    {
+      "name": "1. Master Data",
+      "item": [
+        {
+          "name": "Create Product",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('product_id', body.id);"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"BRG-001\",\n  \"name\": \"Beras 5kg\",\n  \"uom\": \"sak\",\n  \"is_active\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Location",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('location_id', body.id);"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/locations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"TK01\",\n  \"name\": \"Toko Pusat\",\n  \"type\": \"toko\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Supplier",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('supplier_id', body.id);"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/suppliers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"CV Sumber Makmur\",\n  \"contact\": \"08123456789\"\n}"
+            }
+          }
+        },
+        { "name": "List Products", "request": { "method": "GET", "url": "{{base_url}}/api/products" } },
+        { "name": "List Locations", "request": { "method": "GET", "url": "{{base_url}}/api/locations" } },
+        { "name": "List Suppliers", "request": { "method": "GET", "url": "{{base_url}}/api/suppliers" } }
+      ]
+    },
+    {
+      "name": "2. Alur Penerimaan (Purchase Receipt)",
+      "item": [
+        {
+          "name": "Cek Saldo Sebelum",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/stock/balance?product_id={{product_id}}&location_id={{location_id}}"
+          }
+        },
+        {
+          "name": "1. Create Draft",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('purchase_receipt_id', body.id);"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/purchase-receipts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplier_id\": {{supplier_id}},\n  \"location_id\": {{location_id}}\n}"
+            }
+          }
+        },
+        {
+          "name": "2. Add Item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/purchase-receipts/{{purchase_receipt_id}}/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": {{product_id}},\n  \"qty\": 100,\n  \"price\": 8000\n}"
+            }
+          }
+        },
+        {
+          "name": "3. Confirm (Posting)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/purchase-receipts/{{purchase_receipt_id}}/confirm"
+          }
+        },
+        {
+          "name": "4. Get Detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/purchase-receipts/{{purchase_receipt_id}}"
+          }
+        },
+        {
+          "name": "Cek Saldo Sesudah (harus +100)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/stock/balance?product_id={{product_id}}&location_id={{location_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Alur Penjualan (Sale)",
+      "item": [
+        {
+          "name": "1. Create Draft",
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('sale_id', body.id);"
+            ]}
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/sales",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"location_id\": {{location_id}}\n}"
+            }
+          }
+        },
+        {
+          "name": "2. Add Item (qty wajar, harus sukses)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/sales/{{sale_id}}/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": {{product_id}},\n  \"qty\": 30,\n  \"price\": 10000\n}"
+            }
+          }
+        },
+        {
+          "name": "2b. Add Item qty berlebihan (harus 409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/sales/{{sale_id}}/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": {{product_id}},\n  \"qty\": 9999,\n  \"price\": 10000\n}"
+            }
+          }
+        },
+        {
+          "name": "3. Checkout (Posting)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/sales/{{sale_id}}/checkout"
+          }
+        },
+        {
+          "name": "4. Get Detail",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/sales/{{sale_id}}"
+          }
+        },
+        {
+          "name": "Cek Saldo Sesudah (harus -30)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/stock/balance?product_id={{product_id}}&location_id={{location_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Laporan Mutasi Stok",
+      "item": [
+        {
+          "name": "List Movements (all)",
+          "request": { "method": "GET", "url": "{{base_url}}/api/stock/movements" }
+        },
+        {
+          "name": "List Movements (filter product+location)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/stock/movements?product_id={{product_id}}&location_id={{location_id}}"
+          }
+        }
+      ]
+    }
+  ]
+}
